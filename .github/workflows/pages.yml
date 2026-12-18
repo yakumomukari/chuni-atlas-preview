@@ -3,17 +3,16 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
   group: atlas-preview-pages
   cancel-in-progress: true
 jobs:
-  deploy:
+  build:
     if: github.repository == 'yakumomukari/chuni-atlas-preview'
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,7 +45,26 @@ jobs:
           git -C ../source rev-parse HEAD > preview-revision.txt
           test -s catalog.json && test -s rating.html && test ! -e scores.json && test ! -e sync.html
           ! grep -q 'share-b50' rating.html
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - name: Wait for the Pages artifact to be visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in {1..15}; do
+            count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=github-pages" --jq '.total_count' || true)
+            if [[ "${count:-0}" -gt 0 ]]; then exit 0; fi
+            sleep 3
+          done
+          echo "::error::Pages artifact did not become visible"
+          exit 1
       - uses: actions/deploy-pages@v4
