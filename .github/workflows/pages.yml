@@ -26,10 +26,14 @@ jobs:
           set -euo pipefail
           mkdir public
           cd source/docs
-          cp index.html rating.html history.html app.js b50-board.mjs b50.css best-card.mjs best-image.mjs best-lists.mjs catalog-cache.mjs catalog.json csv-import.mjs export-avatar.mjs jacket-assets.mjs library-sort.mjs play-history.mjs playlog-data.mjs progress.mjs rating.mjs score-data.mjs style.css theme.js uni-avatar.webp ../../public/
+          cp index.html rating.html history.html app.js library-achievement.mjs library-search.mjs b50-board.mjs b50.css best-card.mjs best-image.mjs best-lists.mjs catalog-cache.mjs catalog.json csv-import.mjs export-avatar.mjs jacket-assets.mjs library-sort.mjs play-history.mjs playlog-data.mjs progress.mjs rating.mjs score-data.mjs style.css theme.js uni-avatar.webp ../../public/
+          mkdir ../../public/data
+          cp data/aliases.json ../../public/data/
           mkdir ../../public/jackets
           cp jackets/*.webp ../../public/jackets/
           cd ../../public
+          printf '%s\n' 'export const storedAccountUser=()=>null, accountDisplayName=()=>"";' > account-profile.mjs
+          sed -i 's/chuni-atlas\.library-query\.v1/chuni-atlas-preview.library-query.v1/g' app.js
           sed -i 's/chuni-atlas\.scores\.v1/chuni-atlas-preview.scores.v1/g' score-data.mjs
           sed -i 's/chuni-atlas\.theme/chuni-atlas-preview.theme/g' theme.js
           sed -i 's/chuni-atlas\.export-avatar\.v1/chuni-atlas-preview.export-avatar.v1/g' export-avatar.mjs
@@ -43,7 +47,7 @@ jobs:
               path.write_text(source)
           PY
           git -C ../source rev-parse HEAD > preview-revision.txt
-          test -s catalog.json && test -s rating.html && test ! -e scores.json && test ! -e sync.html
+          test -s catalog.json && test -s data/aliases.json && test -s rating.html && test ! -e scores.json && test ! -e sync.html
           ! grep -q 'share-b50' rating.html
       - uses: actions/upload-pages-artifact@v4
         with:
